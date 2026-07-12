@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project PULSE</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.9);
+      --panel-2: rgba(30, 41, 59, 0.95);
+      --accent: #38bdf8;
+      --accent-2: #fbbf24;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: rgba(148, 163, 184, 0.24);
+      --success: #34d399;
+      --danger: #fb7185;
+    }
+    body[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --panel: rgba(255,255,255,0.94);
+      --panel-2: #ffffff;
+      --accent: #0f766e;
+      --accent-2: #d97706;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.12);
+      --success: #047857;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg), #0f172a 55%, #1d4ed8);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.16) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.2;
+      pointer-events: none;
+    }
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-card {
+      width: min(900px, 100%);
+      background: rgba(2, 6, 23, 0.76);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: 0 20px 60px rgba(2, 6, 23, 0.35);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+    .eyebrow { text-transform: uppercase; letter-spacing: 0.32em; color: var(--accent); font-weight: 800; font-size: 0.82rem; }
+    h1, h2, h3, p { margin: 0; }
+    .title { font-size: clamp(3rem, 7vw, 5.4rem); font-weight: 900; letter-spacing: 0.16em; margin-top: 8px; }
+    .subtitle { margin-top: 14px; color: var(--muted); line-height: 1.7; }
+    .actions { margin-top: 22px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .controls { display: grid; gap: 10px; margin-top: 18px; max-width: 480px; margin-inline: auto; }
+    .controls input, .controls select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+    button, select, input { font: inherit; }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 160ms ease, opacity 160ms ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(251, 113, 133, 0.16); color: #fecdd3; }
+    .dashboard { display: none; padding: 24px; max-width: 1320px; margin: 0 auto; position: relative; z-index: 1; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+    .tab-btn.active { background: var(--accent); color: #082f49; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 18px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .card h3 { margin-bottom: 10px; }
+    .card label { display: block; margin: 8px 0 6px; font-size: 0.95rem; color: var(--muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .inline { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent); font-size: 0.8rem; margin-bottom: 7px; }
+    .muted { color: var(--muted); }
+    .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .stat { padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+    .stat strong { display: block; font-size: 1.3rem; margin-bottom: 4px; }
+    .list { display: grid; gap: 10px; }
+    .item {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+    }
+    .item strong { display: block; margin-bottom: 4px; }
+    .deadline { color: var(--accent-2); font-weight: 700; }
+    .deadline.urgent { color: var(--danger); }
+    .deadline.warning { color: #f97316; }
+    .deadline.ok { color: var(--success); }
+    .tag { color: var(--success); font-weight: 700; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .calendar-cell { min-height: 80px; border-radius: 12px; padding: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+    .calendar-cell.header { min-height: auto; background: transparent; border: none; color: var(--muted); text-align: center; padding: 0 0 4px; }
+    .calendar-cell.has-date { border-color: var(--accent); }
+    .calendar-cell .day { font-size: 0.9rem; color: var(--muted); }
+    .calendar-cell .entry { margin-top: 6px; font-size: 0.8rem; color: var(--accent); }
+    .helper { margin-top: 10px; color: var(--muted); font-size: 0.92rem; }
+    .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter-row > * { flex: 1 1 180px; }
+    .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; margin-bottom: 8px; background: rgba(52, 211, 153, 0.16); color: var(--success); }
+    .status-pill.pending { background: rgba(251, 191, 36, 0.18); color: var(--accent-2); }
+    .status-pill.verified { background: rgba(52, 211, 153, 0.16); color: var(--success); }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .progress-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--success)); }
+    .mini-chart { display: grid; gap: 8px; margin-top: 10px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; }
+    .bar-row span { flex: 0 0 70px; font-size: 0.82rem; color: var(--muted); }
+    .bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .bar strong { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); }
+    .remark { margin-top: 8px; font-size: 0.9rem; color: var(--muted); }
+    .banner { padding: 10px 12px; border-radius: 12px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.32); color: var(--text); margin-bottom: 10px; }
+    .theme-toggle { display: inline-flex; align-items: center; gap: 8px; }
+    .sr-only { position: absolute; left: -9999px; }
+    @media (max-width: 720px) { .dashboard { padding: 14px; } .topbar { flex-direction: column; align-items: flex-start; } }
+  </style>
+</head>
+<body>
+  <section id="entry" class="hero">
+    <div class="hero-card">
+      <div class="eyebrow">Project PULSE</div>
+      <h1 class="title">PULSE</h1>
+      <p class="subtitle">
+        Proactive Updating and Linking of Submissions for Efficiency. This dashboard keeps report targets, assignments,
+        deadlines, and submission activity in one place.
+      </p>
+      <div class="actions">
+        <button class="btn-primary" onclick="openDashboard('viewer')">Open as viewer</button>
+        <button class="btn-secondary" onclick="openDashboard('staff')">Open as staff</button>
+      </div>
+      <div class="controls">
+        <input id="entryEmail" placeholder="Email" value="viewer@example.gov.ph" />
+        <input id="entryPassword" type="password" placeholder="Password" value="viewer123" />
+        <button class="btn-primary" onclick="loginFromEntry()">Enter dashboard</button>
+      </div>
+      <div class="helper">Demo accounts: viewer@example.gov.ph / viewer123, staff@example.gov.ph / staff123</div>
+    </div>
+  </section>
+
+  <main id="dashboard" class="dashboard">
+    <div class="topbar">
+      <div>
+        <h2>Project PULSE dashboard</h2>
+        <p id="roleText">Viewer mode</p>
+      </div>
+      <div class="inline">
+        <button class="btn-secondary theme-toggle" onclick="toggleTheme()" id="themeToggle">🌙 Light mode</button>
+        <button class="btn-secondary" onclick="exportReportData('csv')">Export CSV</button>
+        <button class="btn-secondary" onclick="exportReportData('excel')">Export Excel</button>
+        <button class="btn-secondary" onclick="showEntry()">Log out</button>
+        <button class="btn-primary" onclick="resetDemoData()">Reset demo data</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+      <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">Reports</button>
+      <button class="tab-btn" data-tab="personnel" onclick="switchTab('personnel')">Personnel</button>
+      <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')">Calendar</button>
+      <button class="tab-btn" data-tab="movs" onclick="switchTab('movs')">MOVs</button>
+    </div>
+
+    <section id="overview" class="panel active">
+      <div class="stats">
+        <div class="stat"><strong id="statReports">0</strong><span class="muted">active reports</span></div>
+        <div class="stat"><strong id="statPersonnel">0</strong><span class="muted">assigned staff</span></div>
+        <div class="stat"><strong id="statMovs">0</strong><span class="muted">submission records</span></div>
+        <div class="stat"><strong id="statUpcoming">0</strong><span class="muted">upcoming deadlines</span></div>
+      </div>
+      <div class="grid" style="margin-top: 18px;">
+        <div class="card">
+          <h3>Submission status tracker</h3>
+          <div id="statusTrackerList" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>Reminder center</h3>
+          <div id="reminderList" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>Office coverage</h3>
+          <div id="officeCoverageList" class="mini-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Add or edit a report</h3>
+          <label for="reportOffice">Office</label>
+          <select id="reportOffice">
+            <option value="PMEO">PMEO</option>
+            <option value="CASE MANAGEMENT">Case Management</option>
+            <option value="PGO">PGO</option>
+          </select>
+          <label for="reportName">Report name</label>
+          <input id="reportName" placeholder="e.g. LGU Directory" />
+          <label for="reportDeadline">Deadline</label>
+          <input id="reportDeadline" placeholder="e.g. 2026-07-07" />
+          <label for="reportEmail">Office email</label>
+          <input id="reportEmail" placeholder="recipient@example.gov.ph" />
+          <div class="inline" style="margin-top: 8px;">
+            <button class="btn-primary" onclick="saveReport()">Save report</button>
+            <button class="btn-secondary" onclick="clearReportForm()">Clear</button>
+          </div>
+          <label for="editReportSelect">Edit existing report</label>
+          <select id="editReportSelect" onchange="loadReportForEdit()"></select>
+        </div>
+        <div class="card">
+          <h3>Report targets</h3>
+          <div class="filter-row">
+            <select id="reportFilterOffice" aria-label="Filter reports by office" onchange="setReportFilter(this.value)">
+              <option value="All">All offices</option>
+              <option value="PMEO">PMEO</option>
+              <option value="CASE MANAGEMENT">Case Management</option>
+              <option value="PGO">PGO</option>
+            </select>
+            <input id="reportSearch" aria-label="Search reports" placeholder="Search report name" oninput="setReportSearch(this.value)" />
+          </div>
+          <div id="reportList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="personnel" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Add personnel</h3>
+          <label for="personName">Name</label>
+          <input id="personName" placeholder="e.g. Maria Santos" />
+          <label for="personEmail">Email</label>
+          <input id="personEmail" placeholder="person@example.gov.ph" />
+          <button class="btn-primary" onclick="addPersonnel()">Add person</button>
+        </div>
+        <div class="card">
+          <h3>Assign to report</h3>
+          <label for="assignPersonSelect">Personnel</label>
+          <select id="assignPersonSelect"></select>
+          <label for="assignReportSelect">Report</label>
+          <select id="assignReportSelect"></select>
+          <button class="btn-primary" onclick="assignReport()">Assign report</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Personnel roster</h3>
+        <div id="personnelList" class="list"></div>
+      </div>
+    </section>
+
+    <section id="calendar" class="panel">
+      <div class="card">
+        <h3>Deadline calendar</h3>
+        <div id="calendarGrid" class="calendar-grid"></div>
+      </div>
+    </section>
+
+    <section id="movs" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Record a submission</h3>
+          <label for="movReportSelect">Report</label>
+          <select id="movReportSelect"></select>
+          <label for="movPersonSelect">Submitted by</label>
+          <select id="movPersonSelect"></select>
+          <label for="movFileName">File name</label>
+          <input id="movFileName" placeholder="e.g. PMEO-LGU-Report.pdf" />
+          <button class="btn-primary" onclick="recordSubmission()">Record submission</button>
+        </div>
+        <div class="card">
+          <h3>MOV submission log</h3>
+          <div id="movList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "projectPulseStateV3";
+    const THEME_KEY = "projectPulseTheme";
+    const SENDER_EMAIL = "vibrantlibjo@gmail.com";
+    const defaultState = {
+      reports: [
+        { id: crypto.randomUUID(), office: "PMEO", name: "LGU Directory", deadline: "2026-07-07", email: "jvlumonsod@dswd.gov.ph", schedule: "JULY 07, 2026" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "Supply Side Assessment", deadline: "2026-08-09", email: "jvlumonsod@dswd.gov.ph", schedule: "AUGUST 09, 2026" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "Local Ordinance for Exited/Graduated Households", deadline: "2026-12-20", email: "jvlumonsod@dswd.gov.ph", schedule: "DECEMBER 20, 2026" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "Provincial IP Briefer Reports", deadline: "2026-11-05", email: "jvlumonsod@dswd.gov.ph", schedule: "NOVEMBER 05, 2026" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "Functional C/MCAC", deadline: "2026-03-20", email: "jvlumonsod@dswd.gov.ph", schedule: "MARCH 20 / JUNE 20 / SEPT 20 / DEC 20" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "IP Quarterly Monitoring", deadline: "2026-02-20", email: "jvlumonsod@dswd.gov.ph", schedule: "FEB 20 / MAY 20 / AUG 20 / NOV 20" },
+        { id: crypto.randomUUID(), office: "PMEO", name: "GAD Plan & Budget", deadline: "2026-03-25", email: "jvlumonsod@dswd.gov.ph", schedule: "MARCH 25 / MAY 30 / SEPT 25 / NOV 30" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "Annual Accomplishment Report", deadline: "2026-12-04", email: "emborja@dswd.gov.ph", schedule: "DECEMBER 04, 2026" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "Approved CMIP", deadline: "2026-07-15", email: "emborja@dswd.gov.ph", schedule: "JULY 15, 2026" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "FDS Monthly Report", deadline: "2026-01-01", email: "emborja@dswd.gov.ph", schedule: "MONTHLY (JAN–DEC 1ST DAY)" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "NAS & NASH Monitoring", deadline: "2026-02-13", email: "emborja@dswd.gov.ph", schedule: "FEB 13 / APR 13 / JUN 13 / AUG 13 / OCT 13 / DEC 13" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "JMC Monitoring Tool", deadline: "2026-03-17", email: "emborja@dswd.gov.ph", schedule: "MAR 17 / JUN 17 / SEP 17 / DEC 17" },
+        { id: crypto.randomUUID(), office: "CASE MANAGEMENT", name: "Updated HIP", deadline: "2026-04-10", email: "emborja@dswd.gov.ph", schedule: "APR 10 & NOV 05, 2026" },
+        { id: crypto.randomUUID(), office: "PGO", name: "Local Policy CMCAC", deadline: "2026-12-15", email: "weorpiojr@dswd.gov.ph", schedule: "DECEMBER 15, 2026" },
+        { id: crypto.randomUUID(), office: "PGO", name: "Success Stories", deadline: "2026-03-01", email: "weorpiojr@dswd.gov.ph", schedule: "MAR 01 / JUN 01 / SEP 01 / DEC 01" },
+        { id: crypto.randomUUID(), office: "PGO", name: "Ordinance Monitoring", deadline: "2026-05-20", email: "weorpiojr@dswd.gov.ph", schedule: "MAY 20 / NOV 20" }
+      ],
+      personnel: [
+        { id: crypto.randomUUID(), name: "Maria Santos", email: "msantos@example.gov.ph", assignments: [] },
+        { id: crypto.randomUUID(), name: "Jose Rivera", email: "jrivera@example.gov.ph", assignments: [] }
+      ],
+      movs: []
+    };
+
+    let state = loadState();
+    let currentRole = "viewer";
+    let currentEditReportId = null;
+    let currentOfficeFilter = "All";
+    let currentReportSearch = "";
+    let reminderShown = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          reports: Array.isArray(parsed.reports) && parsed.reports.length ? parsed.reports : structuredClone(defaultState.reports),
+          personnel: Array.isArray(parsed.personnel) && parsed.personnel.length ? parsed.personnel : structuredClone(defaultState.personnel),
+          movs: Array.isArray(parsed.movs) ? parsed.movs : []
+        };
+      } catch (error) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getStoredTheme() {
+      return localStorage.getItem(THEME_KEY) || "dark";
+    }
+
+    function applyTheme(theme = getStoredTheme()) {
+      document.body.dataset.theme = theme;
+      const toggle = document.getElementById("themeToggle");
+      if (toggle) {
+        toggle.textContent = theme === "light" ? "☀️ Dark mode" : "🌙 Light mode";
+      }
+    }
+
+    function toggleTheme() {
+      const nextTheme = document.body.dataset.theme === "light" ? "dark" : "light";
+      localStorage.setItem(THEME_KEY, nextTheme);
+      applyTheme(nextTheme);
+    }
+
+    function loginFromEntry() {
+      const email = document.getElementById("entryEmail").value.trim();
+      const password = document.getElementById("entryPassword").value;
+      if (email === "viewer@example.gov.ph" && password === "viewer123") {
+        openDashboard("viewer");
+      } else if (email === "staff@example.gov.ph" && password === "staff123") {
+        openDashboard("staff");
+      } else {
+        alert("Use the demo credentials shown on the page.");
+      }
+    }
+
+    function openDashboard(role) {
+      currentRole = role;
+      document.getElementById("entry").style.display = "none";
+      document.getElementById("dashboard").style.display = "block";
+      document.getElementById("roleText").textContent = role === "staff" ? "Staff mode" : "Viewer mode";
+      applyTheme(getStoredTheme());
+      render();
+    }
+
+    function showEntry() {
+      document.getElementById("dashboard").style.display = "none";
+      document.getElementById("entry").style.display = "flex";
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
+      document.querySelectorAll(".panel").forEach(panel => panel.classList.toggle("active", panel.id === tab));
+    }
+
+    function saveReport() {
+      const office = document.getElementById("reportOffice").value;
+      const name = document.getElementById("reportName").value.trim();
+      const deadline = document.getElementById("reportDeadline").value.trim();
+      const email = document.getElementById("reportEmail").value.trim();
+      if (!name || !deadline) {
+        alert("Please enter both a report name and deadline.");
+        return;
+      }
+      if (currentEditReportId) {
+        const report = state.reports.find(item => item.id === currentEditReportId);
+        if (report) {
+          report.office = office;
+          report.name = name;
+          report.deadline = deadline;
+          report.email = email;
+          report.schedule = deadline;
+        }
+      } else {
+        state.reports.push({ id: crypto.randomUUID(), office, name, deadline, email, schedule: deadline });
+      }
+      saveState();
+      currentEditReportId = null;
+      clearReportForm();
+      render();
+    }
+
+    function loadReportForEdit() {
+      const id = document.getElementById("editReportSelect").value;
+      const report = state.reports.find(item => item.id === id);
+      if (!report) return;
+      currentEditReportId = id;
+      document.getElementById("reportOffice").value = report.office;
+      document.getElementById("reportName").value = report.name;
+      document.getElementById("reportDeadline").value = report.deadline;
+      document.getElementById("reportEmail").value = report.email || "";
+    }
+
+    function clearReportForm() {
+      currentEditReportId = null;
+      document.getElementById("reportOffice").value = "PMEO";
+      document.getElementById("reportName").value = "";
+      document.getElementById("reportDeadline").value = "";
+      document.getElementById("reportEmail").value = "";
+      document.getElementById("editReportSelect").value = "";
+    }
+
+    function addPersonnel() {
+      const name = document.getElementById("personName").value.trim();
+      const email = document.getElementById("personEmail").value.trim();
+      if (!name || !email) {
+        alert("Please enter both a personnel name and email.");
+        return;
+      }
+      state.personnel.push({ id: crypto.randomUUID(), name, email, assignments: [] });
+      saveState();
+      document.getElementById("personName").value = "";
+      document.getElementById("personEmail").value = "";
+      render();
+    }
+
+    function assignReport() {
+      const personId = document.getElementById("assignPersonSelect").value;
+      const reportId = document.getElementById("assignReportSelect").value;
+      const person = state.personnel.find(item => item.id === personId);
+      const report = state.reports.find(item => item.id === reportId);
+      if (!person || !report) return;
+      if (person.assignments.includes(report.name)) {
+        alert("This report is already assigned.");
+        return;
+      }
+      person.assignments.push(report.name);
+      saveState();
+      render();
+    }
+
+    function recordSubmission() {
+      const reportId = document.getElementById("movReportSelect").value;
+      const personId = document.getElementById("movPersonSelect").value;
+      const fileName = document.getElementById("movFileName").value.trim();
+      const report = state.reports.find(item => item.id === reportId);
+      const person = state.personnel.find(item => item.id === personId);
+      if (!report || !person) {
+        alert("Select a report and a person.");
+        return;
+      }
+      state.movs.unshift({
+        id: crypto.randomUUID(),
+        reportId,
+        reportName: report.name,
+        office: report.office,
+        submittedBy: person.name,
+        fileName: fileName || "No file name",
+        timestamp: new Date().toLocaleString(),
+        verified: false
+      });
+      saveState();
+      document.getElementById("movFileName").value = "";
+      render();
+    }
+
+    function toggleVerification(id) {
+      const mov = state.movs.find(item => item.id === id);
+      if (mov) {
+        mov.verified = !mov.verified;
+        saveState();
+        render();
+      }
+    }
+
+    function deleteMov(id) {
+      state.movs = state.movs.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    function openDraft(reportId) {
+      const report = state.reports.find(item => item.id === reportId);
+      if (!report) return;
+      const recipient = report.email || "recipient@example.gov.ph";
+      const subject = `${report.office} - ${report.name}`;
+      const body = `Good day,\n\nPlease review the submission package for ${report.name}.\nOffice: ${report.office}\nDeadline: ${report.schedule || formatDeadline(report.deadline)}\nThis submission is being coordinated through ${SENDER_EMAIL}.\nThank you.`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&cc=${encodeURIComponent(SENDER_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.open(gmailUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function sendReminder(reportId) {
+      const report = state.reports.find(item => item.id === reportId);
+      if (!report) return;
+      const recipient = report.email || "recipient@example.gov.ph";
+      const subject = `Reminder: ${report.office} - ${report.name}`;
+      const body = `Good day,\n\nThis is a reminder for the submission of ${report.name}.\nDeadline: ${report.schedule || formatDeadline(report.deadline)}\nPlease prepare and forward the required package at the earliest convenience.\nThank you.\n\nCopied: ${SENDER_EMAIL}`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&cc=${encodeURIComponent(SENDER_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.open(gmailUrl, "_blank", "noopener,noreferrer");
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification("Project PULSE reminder", { body: `Reminder draft opened for ${report.name}.` });
+      }
+    }
+
+    function checkReminderNotifications() {
+      if (reminderShown || typeof Notification === "undefined") return;
+      const dueSoon = state.reports.filter(report => {
+        const deadline = new Date(report.deadline);
+        if (Number.isNaN(deadline.getTime())) return false;
+        const diff = deadline - new Date();
+        return diff > 0 && diff <= 7 * 24 * 60 * 60 * 1000;
+      });
+      if (!dueSoon.length) return;
+      reminderShown = true;
+      if (Notification.permission === "granted") {
+        new Notification("Project PULSE", { body: `${dueSoon.length} report deadlines are due soon.` });
+      } else if (Notification.permission !== "denied") {
+        Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    function setReportFilter(value) {
+      currentOfficeFilter = value;
+      renderReports();
+    }
+
+    function setReportSearch(value) {
+      currentReportSearch = value.trim().toLowerCase();
+      renderReports();
+    }
+
+    function formatDeadline(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function getDeadlineState(report) {
+      const parsed = new Date(report.deadline);
+      if (Number.isNaN(parsed.getTime())) return { className: "", label: "" };
+      const today = new Date();
+      const deadlineDate = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const diff = Math.round((deadlineDate - todayDate) / (1000 * 60 * 60 * 24));
+      if (diff < 0) return { className: "urgent", label: "Overdue" };
+      if (diff <= 3) return { className: "warning", label: "Due soon" };
+      return { className: "ok", label: "On track" };
+    }
+
+    function downloadTextFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportReportData(format) {
+      const rows = state.reports.map(report => [report.office, report.name, report.deadline, report.email || "", report.schedule || ""]);
+      const header = ["Office", "Report Name", "Deadline", "Email", "Schedule"];
+      const csvContent = [header.join(","), ...rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(","))].join("\n");
+      if (format === "csv") {
+        downloadTextFile(csvContent, "project-pulse-reports.csv", "text/csv;charset=utf-8;");
+      } else {
+        downloadTextFile(csvContent, "project-pulse-reports.xls", "application/vnd.ms-excel;charset=utf-8;");
+      }
+    }
+
+    function getSubmissionStatus(report) {
+      const matches = state.movs.filter(item => item.reportId === report.id);
+      if (!matches.length) return { label: "Pending", percent: 20, tone: "pending" };
+      const verified = matches.some(item => item.verified);
+      return { label: verified ? "Verified" : "Submitted", percent: verified ? 100 : 75, tone: verified ? "verified" : "default" };
+    }
+
+    function renderOverview() {
+      document.getElementById("statReports").textContent = state.reports.length;
+      document.getElementById("statPersonnel").textContent = state.personnel.length;
+      document.getElementById("statMovs").textContent = state.movs.length;
+      const upcoming = state.reports.filter(report => {
+        const date = new Date(report.deadline);
+        return !Number.isNaN(date.getTime()) && date >= new Date(new Date().toDateString());
+      }).length;
+      document.getElementById("statUpcoming").textContent = upcoming;
+
+      const statusTrackerList = document.getElementById("statusTrackerList");
+      statusTrackerList.innerHTML = state.reports.slice(0, 6).map(report => {
+        const status = getSubmissionStatus(report);
+        const deadlineState = getDeadlineState(report);
+        return `
+          <div class="item">
+            <span class="status-pill ${status.tone}">${status.label}</span>
+            <strong>${report.name}</strong>
+            <div class="muted">${report.office}</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${status.percent}%"></div></div>
+            <div class="remark">Deadline: <span class="deadline ${deadlineState.className}">${report.schedule || formatDeadline(report.deadline)}${deadlineState.label ? ` • ${deadlineState.label}` : ""}</span></div>
+          </div>
+        `;
+      }).join("");
+
+      const reminderList = document.getElementById("reminderList");
+      const dueSoon = state.reports.filter(report => {
+        const deadline = new Date(report.deadline);
+        if (Number.isNaN(deadline.getTime())) return false;
+        const diff = deadline - new Date();
+        return diff > 0 && diff <= 7 * 24 * 60 * 60 * 1000;
+      }).slice(0, 4);
+      reminderList.innerHTML = dueSoon.length ? dueSoon.map(report => {
+        const deadlineState = getDeadlineState(report);
+        return `
+          <div class="item">
+            <strong>${report.name}</strong>
+            <div class="deadline ${deadlineState.className}">${report.schedule || formatDeadline(report.deadline)}${deadlineState.label ? ` • ${deadlineState.label}` : ""}</div>
+            <div class="remark">${report.office}</div>
+            <button class="btn-secondary" style="margin-top:8px;" onclick="sendReminder('${report.id}')">Send reminder</button>
+          </div>
+        `;
+      }).join("") : '<div class="item"><strong>No urgent reminders.</strong></div>';
+
+      const officeCoverageList = document.getElementById("officeCoverageList");
+      const officeCounts = state.reports.reduce((acc, report) => {
+        acc[report.office] = (acc[report.office] || 0) + 1;
+        return acc;
+      }, {});
+      officeCoverageList.innerHTML = Object.entries(officeCounts).map(([office, count]) => `
+        <div class="bar-row">
+          <span>${office}</span>
+          <div class="bar"><strong style="width:${Math.min((count / state.reports.length) * 100, 100)}%"></strong></div>
+        </div>
+      `).join("");
+
+      checkReminderNotifications();
+    }
+
+    function renderReports() {
+      const reportList = document.getElementById("reportList");
+      const editReportSelect = document.getElementById("editReportSelect");
+      const filteredReports = state.reports.filter(report => {
+        const matchesOffice = currentOfficeFilter === "All" || report.office === currentOfficeFilter;
+        const matchesSearch = !currentReportSearch || report.name.toLowerCase().includes(currentReportSearch);
+        return matchesOffice && matchesSearch;
+      });
+
+      reportList.innerHTML = filteredReports.length ? filteredReports.map(report => {
+        const status = getSubmissionStatus(report);
+        const deadlineState = getDeadlineState(report);
+        return `
+          <div class="item">
+            <span class="status-pill ${status.tone}">${status.label}</span>
+            <strong>${report.name}</strong>
+            <div class="deadline ${deadlineState.className}">${report.schedule || formatDeadline(report.deadline)}${deadlineState.label ? ` • ${deadlineState.label}` : ""}</div>
+            <div class="muted">${report.email || "No email"}</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${status.percent}%"></div></div>
+            <div class="action-row">
+              <button class="btn-primary" onclick="openDraft('${report.id}')">Send via Gmail</button>
+              <button class="btn-secondary" onclick="sendReminder('${report.id}')">Reminder</button>
+              <button class="btn-secondary" onclick="editReport('${report.id}')">Edit</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="item"><strong>No matching reports.</strong></div>';
+
+      editReportSelect.innerHTML = ['<option value="">Select a report</option>', ...state.reports.map(report => `<option value="${report.id}">${report.office} - ${report.name}</option>`)].join("");
+    }
+
+    function editReport(id) {
+      currentEditReportId = id;
+      const report = state.reports.find(item => item.id === id);
+      if (!report) return;
+      document.getElementById("reportOffice").value = report.office;
+      document.getElementById("reportName").value = report.name;
+      document.getElementById("reportDeadline").value = report.deadline;
+      document.getElementById("reportEmail").value = report.email || "";
+      document.getElementById("editReportSelect").value = id;
+      switchTab("reports");
+    }
+
+    function renderPersonnel() {
+      const assignPersonSelect = document.getElementById("assignPersonSelect");
+      const assignReportSelect = document.getElementById("assignReportSelect");
+      const personnelList = document.getElementById("personnelList");
+      assignPersonSelect.innerHTML = state.personnel.map(person => `<option value="${person.id}">${person.name}</option>`).join("");
+      assignReportSelect.innerHTML = state.reports.map(report => `<option value="${report.id}">${report.office} - ${report.name}</option>`).join("");
+      personnelList.innerHTML = state.personnel.length ? state.personnel.map(person => `<div class="item"><strong>${person.name}</strong><div class="muted">${person.email}</div><div class="muted">Assignments: ${person.assignments.length ? person.assignments.join(", ") : "None yet"}</div></div>`).join("") : '<div class="item"><strong>No personnel added.</strong></div>';
+    }
+
+    function renderCalendar() {
+      const calendarGrid = document.getElementById("calendarGrid");
+      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      const cells = [];
+      dayNames.forEach(day => cells.push(`<div class="calendar-cell header">${day}</div>`));
+      for (let i = 0; i < firstDay; i += 1) cells.push(`<div class="calendar-cell"></div>`);
+      for (let day = 1; day <= totalDays; day += 1) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const matches = state.reports.filter(report => report.deadline === iso);
+        cells.push(`<div class="calendar-cell ${matches.length ? "has-date" : ""}"><div class="day">${day}</div>${matches.map(report => `<div class="entry">${report.name}</div>`).join("")}</div>`);
+      }
+      calendarGrid.innerHTML = cells.join("");
+    }
+
+    function renderMovs() {
+      const movList = document.getElementById("movList");
+      const movReportSelect = document.getElementById("movReportSelect");
+      const movPersonSelect = document.getElementById("movPersonSelect");
+      movReportSelect.innerHTML = state.reports.map(report => `<option value="${report.id}">${report.office} - ${report.name}</option>`).join("");
+      movPersonSelect.innerHTML = state.personnel.map(person => `<option value="${person.id}">${person.name}</option>`).join("");
+      movList.innerHTML = state.movs.length ? state.movs.map(mov => `<div class="item"><strong>${mov.reportName}</strong><div class="muted">${mov.office} • ${mov.submittedBy}</div><div class="deadline">${mov.timestamp}</div><div class="muted">File: ${mov.fileName}</div><div class="inline" style="margin-top:8px;"><button class="btn-secondary" onclick="toggleVerification('${mov.id}')">${mov.verified ? "Verified" : "Verify"}</button><button class="btn-danger" onclick="deleteMov('${mov.id}')">Delete</button></div></div>`).join("") : '<div class="item"><strong>No MOV records yet.</strong></div>';
+    }
+
+    function render() {
+      applyTheme(getStoredTheme());
+      renderOverview();
+      renderReports();
+      renderPersonnel();
+      renderCalendar();
+      renderMovs();
+      document.querySelectorAll("[data-staff-only]").forEach(el => {
+        el.style.display = currentRole === "staff" ? "block" : "none";
+      });
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      currentEditReportId = null;
+      render();
+      alert("Demo data restored.");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyTheme(getStoredTheme());
+      render();
+      switchTab("overview");
+    });
+  </script>
+</body>
+</html>
