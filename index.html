@@ -74,6 +74,10 @@
     .actions { margin-top: 22px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     .controls { display: grid; gap: 10px; margin-top: 18px; max-width: 480px; margin-inline: auto; }
     .controls input, .controls select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+    .auth-switch { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+    .auth-switch .btn-secondary.active { background: var(--accent); color: #082f49; border-color: transparent; }
+    .info-copy { margin-top: 10px; color: var(--muted); line-height: 1.7; max-width: 680px; margin-inline: auto; }
+    .entry-footer { margin-top: 20px; font-size: 0.92rem; color: var(--muted); }
     button, select, input { font: inherit; }
     button {
       border: none;
@@ -150,6 +154,7 @@
     .calendar-cell .day { font-size: 0.9rem; color: var(--muted); }
     .calendar-cell .entry { margin-top: 6px; font-size: 0.8rem; color: var(--accent); }
     .helper { margin-top: 10px; color: var(--muted); font-size: 0.92rem; }
+    .admin-only { display: none; }
     .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .filter-row > * { flex: 1 1 180px; }
     .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; margin-bottom: 8px; background: rgba(52, 211, 153, 0.16); color: var(--success); }
@@ -175,20 +180,31 @@
     <div class="hero-card">
       <div class="eyebrow">Project PULSE</div>
       <h1 class="title">PULSE</h1>
-      <p class="subtitle">
-        Proactive Updating and Linking of Submissions for Efficiency. This dashboard keeps report targets, assignments,
-        deadlines, and submission activity in one place.
-      </p>
-      <div class="actions">
-        <button class="btn-primary" onclick="openDashboard('viewer')">Open as viewer</button>
-        <button class="btn-secondary" onclick="openDashboard('staff')">Open as staff</button>
+      <p class="subtitle">Proactive Updating and Linking of Submissions for Efficiency.</p>
+      <div class="auth-switch">
+        <button class="btn-secondary active" id="loginModeBtn" onclick="showAuthMode('login')">Staff log in</button>
+        <button class="btn-secondary" id="signupModeBtn" onclick="showAuthMode('signup')">Sign up</button>
+        <button class="btn-secondary" id="adminModeBtn" onclick="showAuthMode('admin')">Administrator</button>
       </div>
-      <div class="controls">
-        <input id="entryEmail" placeholder="Email" value="viewer@example.gov.ph" />
-        <input id="entryPassword" type="password" placeholder="Password" value="viewer123" />
+      <div id="loginFormCard" class="controls">
+        <input id="entryEmail" placeholder="Email" />
+        <input id="entryPassword" type="password" placeholder="Password" />
         <button class="btn-primary" onclick="loginFromEntry()">Enter dashboard</button>
       </div>
-      <div class="helper">Demo accounts: viewer@example.gov.ph / viewer123, staff@example.gov.ph / staff123</div>
+      <div id="adminFormCard" class="controls" style="display:none;">
+        <input id="adminEmail" placeholder="Administrator email" />
+        <input id="adminPassword" type="password" placeholder="Administrator password" />
+        <button class="btn-primary" onclick="loginAdminFromEntry()">Admin sign in</button>
+      </div>
+      <div id="signupFormCard" class="controls" style="display:none;">
+        <input id="signupName" placeholder="Full name" />
+        <input id="signupEmail" placeholder="Email" />
+        <input id="signupPassword" type="password" placeholder="Create password" />
+        <button class="btn-secondary" onclick="signupFromEntry()">Create account</button>
+      </div>
+      <div class="helper">This dashboard keeps report targets, assignments, deadlines, and submission activity in one place.</div>
+      <div class="helper">Registered staff and administrators can sign in separately below.</div>
+      <div class="entry-footer">Initiative of MOO-Libjo © 2026</div>
     </div>
   </section>
 
@@ -200,17 +216,14 @@
       </div>
       <div class="inline">
         <button class="btn-secondary theme-toggle" onclick="toggleTheme()" id="themeToggle">🌙 Light mode</button>
-        <button class="btn-secondary" onclick="exportReportData('csv')">Export CSV</button>
-        <button class="btn-secondary" onclick="exportReportData('excel')">Export Excel</button>
         <button class="btn-secondary" onclick="showEntry()">Log out</button>
-        <button class="btn-primary" onclick="resetDemoData()">Reset demo data</button>
       </div>
     </div>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
       <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">Reports</button>
-      <button class="tab-btn" data-tab="personnel" onclick="switchTab('personnel')">Personnel</button>
+      <button id="personnelTabBtn" class="tab-btn" data-tab="personnel" onclick="switchTab('personnel')">Personnel</button>
       <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')">Calendar</button>
       <button class="tab-btn" data-tab="movs" onclick="switchTab('movs')">MOVs</button>
     </div>
@@ -242,12 +255,13 @@
       <div class="grid">
         <div class="card">
           <h3>Add or edit a report</h3>
-          <label for="reportOffice">Office</label>
-          <select id="reportOffice">
-            <option value="PMEO">PMEO</option>
-            <option value="CASE MANAGEMENT">Case Management</option>
-            <option value="PGO">PGO</option>
-          </select>
+          <label for="reportTargetSelect">Report target</label>
+          <select id="reportTargetSelect"></select>
+          <label for="newReportTarget">Add new report target</label>
+          <div class="inline">
+            <input id="newReportTarget" placeholder="e.g. M&E" />
+            <button class="btn-secondary" onclick="addReportTarget()">Add target</button>
+          </div>
           <label for="reportName">Report name</label>
           <input id="reportName" placeholder="e.g. LGU Directory" />
           <label for="reportDeadline">Deadline</label>
@@ -264,11 +278,8 @@
         <div class="card">
           <h3>Report targets</h3>
           <div class="filter-row">
-            <select id="reportFilterOffice" aria-label="Filter reports by office" onchange="setReportFilter(this.value)">
-              <option value="All">All offices</option>
-              <option value="PMEO">PMEO</option>
-              <option value="CASE MANAGEMENT">Case Management</option>
-              <option value="PGO">PGO</option>
+            <select id="reportFilterOffice" aria-label="Filter reports by report target" onchange="setReportFilter(this.value)">
+              <option value="All">All report targets</option>
             </select>
             <input id="reportSearch" aria-label="Search reports" placeholder="Search report name" oninput="setReportSearch(this.value)" />
           </div>
@@ -280,12 +291,8 @@
     <section id="personnel" class="panel">
       <div class="grid">
         <div class="card">
-          <h3>Add personnel</h3>
-          <label for="personName">Name</label>
-          <input id="personName" placeholder="e.g. Maria Santos" />
-          <label for="personEmail">Email</label>
-          <input id="personEmail" placeholder="person@example.gov.ph" />
-          <button class="btn-primary" onclick="addPersonnel()">Add person</button>
+          <h3>Personnel records</h3>
+          <p class="muted">Personnel entries are created from signed-up users and those who log in to the dashboard. Manual entry is no longer used.</p>
         </div>
         <div class="card">
           <h3>Assign to report</h3>
@@ -294,6 +301,27 @@
           <label for="assignReportSelect">Report</label>
           <select id="assignReportSelect"></select>
           <button class="btn-primary" onclick="assignReport()">Assign report</button>
+        </div>
+      </div>
+      <div class="card admin-only" id="adminAccessCard" style="display:none;">
+        <h3>Administrator access</h3>
+        <p class="muted">Manage signed-up personnel and their account access.</p>
+        <label for="managePersonnelSelect">Select staff</label>
+        <select id="managePersonnelSelect" onchange="loadPersonnelForEdit()"></select>
+        <label for="managePersonName">Name</label>
+        <input id="managePersonName" placeholder="e.g. Maria Santos" />
+        <label for="managePersonEmail">Email</label>
+        <input id="managePersonEmail" placeholder="person@example.gov.ph" />
+        <label for="managePersonPassword">Password</label>
+        <input id="managePersonPassword" placeholder="Password" />
+        <label for="managePersonRole">Role</label>
+        <select id="managePersonRole">
+          <option value="staff">Staff</option>
+          <option value="admin">Administrator</option>
+        </select>
+        <div class="inline" style="margin-top: 8px;">
+          <button class="btn-primary" onclick="savePersonnelEdit()">Save access</button>
+          <button class="btn-secondary" onclick="clearPersonnelEdit()">Clear</button>
         </div>
       </div>
       <div class="card">
@@ -313,12 +341,21 @@
       <div class="grid">
         <div class="card">
           <h3>Record a submission</h3>
+          <div class="inline" style="margin-bottom: 10px;">
+            <button class="btn-secondary" onclick="openDriveFolder()">Open Google Drive</button>
+          </div>
+          <div class="inline" style="margin-bottom: 10px;">
+            <button class="btn-secondary" onclick="exportReportData('csv')">Export CSV</button>
+            <button class="btn-secondary" onclick="exportReportData('excel')">Export Excel</button>
+          </div>
           <label for="movReportSelect">Report</label>
           <select id="movReportSelect"></select>
           <label for="movPersonSelect">Submitted by</label>
           <select id="movPersonSelect"></select>
           <label for="movFileName">File name</label>
           <input id="movFileName" placeholder="e.g. PMEO-LGU-Report.pdf" />
+          <label for="movDriveLink">Google Drive link</label>
+          <input id="movDriveLink" placeholder="Paste Google Drive file link" value="https://drive.google.com/drive/search?q=owner%3Avibrantlibjo%40gmail.com" />
           <button class="btn-primary" onclick="recordSubmission()">Record submission</button>
         </div>
         <div class="card">
@@ -330,10 +367,11 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "projectPulseStateV3";
+    const STORAGE_KEY = "projectPulseStateV5";
     const THEME_KEY = "projectPulseTheme";
     const SENDER_EMAIL = "vibrantlibjo@gmail.com";
     const defaultState = {
+      targets: ["PMEO", "CASE MANAGEMENT", "PGO"],
       reports: [
         { id: crypto.randomUUID(), office: "PMEO", name: "LGU Directory", deadline: "2026-07-07", email: "jvlumonsod@dswd.gov.ph", schedule: "JULY 07, 2026" },
         { id: crypto.randomUUID(), office: "PMEO", name: "Supply Side Assessment", deadline: "2026-08-09", email: "jvlumonsod@dswd.gov.ph", schedule: "AUGUST 09, 2026" },
@@ -352,9 +390,11 @@
         { id: crypto.randomUUID(), office: "PGO", name: "Success Stories", deadline: "2026-03-01", email: "weorpiojr@dswd.gov.ph", schedule: "MAR 01 / JUN 01 / SEP 01 / DEC 01" },
         { id: crypto.randomUUID(), office: "PGO", name: "Ordinance Monitoring", deadline: "2026-05-20", email: "weorpiojr@dswd.gov.ph", schedule: "MAY 20 / NOV 20" }
       ],
-      personnel: [
-        { id: crypto.randomUUID(), name: "Maria Santos", email: "msantos@example.gov.ph", assignments: [] },
-        { id: crypto.randomUUID(), name: "Jose Rivera", email: "jrivera@example.gov.ph", assignments: [] }
+      personnel: [],
+      users: [
+        { id: crypto.randomUUID(), name: "Administrator", email: "ktleopoldo@dswd.gov.ph", password: "SocialWorker2023", role: "admin" },
+        { id: crypto.randomUUID(), name: "Viewer Demo", email: "viewer@example.gov.ph", password: "viewer123", role: "viewer" },
+        { id: crypto.randomUUID(), name: "Staff Demo", email: "staff@example.gov.ph", password: "staff123", role: "staff" }
       ],
       movs: []
     };
@@ -366,22 +406,40 @@
     let currentReportSearch = "";
     let reminderShown = false;
 
+    function syncPersonnelFromUsers() {
+      const existingPersonnel = Array.isArray(state.personnel) ? state.personnel : [];
+      state.personnel = (state.users || []).map(user => {
+        const existing = existingPersonnel.find(person => person.email?.toLowerCase() === user.email?.toLowerCase() || person.id === user.id);
+        return {
+          id: existing?.id || crypto.randomUUID(),
+          name: user.name || user.email,
+          email: user.email,
+          assignments: Array.isArray(existing?.assignments) ? existing.assignments : [],
+          role: user.role || "staff"
+        };
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
-        return {
+        const loadedState = {
           reports: Array.isArray(parsed.reports) && parsed.reports.length ? parsed.reports : structuredClone(defaultState.reports),
-          personnel: Array.isArray(parsed.personnel) && parsed.personnel.length ? parsed.personnel : structuredClone(defaultState.personnel),
+          personnel: [],
+          users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : structuredClone(defaultState.users),
+          targets: Array.isArray(parsed.targets) && parsed.targets.length ? parsed.targets : structuredClone(defaultState.targets),
           movs: Array.isArray(parsed.movs) ? parsed.movs : []
         };
+        return loadedState;
       } catch (error) {
         return structuredClone(defaultState);
       }
     }
 
     function saveState() {
+      syncPersonnelFromUsers();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -403,23 +461,73 @@
       applyTheme(nextTheme);
     }
 
+    function showAuthMode(mode) {
+      const loginBtn = document.getElementById("loginModeBtn");
+      const signupBtn = document.getElementById("signupModeBtn");
+      const adminBtn = document.getElementById("adminModeBtn");
+      const loginCard = document.getElementById("loginFormCard");
+      const signupCard = document.getElementById("signupFormCard");
+      const adminCard = document.getElementById("adminFormCard");
+      const isLogin = mode === "login";
+      const isAdmin = mode === "admin";
+      loginBtn.classList.toggle("active", isLogin);
+      signupBtn.classList.toggle("active", mode === "signup");
+      adminBtn.classList.toggle("active", isAdmin);
+      loginCard.style.display = isLogin ? "grid" : "none";
+      signupCard.style.display = mode === "signup" ? "grid" : "none";
+      adminCard.style.display = isAdmin ? "grid" : "none";
+    }
+
     function loginFromEntry() {
       const email = document.getElementById("entryEmail").value.trim();
       const password = document.getElementById("entryPassword").value;
-      if (email === "viewer@example.gov.ph" && password === "viewer123") {
-        openDashboard("viewer");
-      } else if (email === "staff@example.gov.ph" && password === "staff123") {
-        openDashboard("staff");
+      const user = state.users.find(item => item.email.toLowerCase() === email.toLowerCase() && item.password === password);
+      if (user) {
+        syncPersonnelFromUsers();
+        openDashboard(user.role || "staff");
       } else {
-        alert("Use the demo credentials shown on the page.");
+        alert("Please sign in with a registered account or create one.");
       }
+    }
+
+    function loginAdminFromEntry() {
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      const user = state.users.find(item => item.email.toLowerCase() === email.toLowerCase() && item.password === password);
+      if (user && user.role === "admin") {
+        syncPersonnelFromUsers();
+        openDashboard(user.role || "staff");
+      } else {
+        alert("Administrator credentials are invalid. Please use the approved admin account.");
+      }
+    }
+
+    function signupFromEntry() {
+      const name = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      if (!name || !email || !password) {
+        alert("Please complete all sign-up fields.");
+        return;
+      }
+      if (state.users.some(item => item.email.toLowerCase() === email.toLowerCase())) {
+        alert("An account with this email already exists.");
+        return;
+      }
+      state.users.push({ id: crypto.randomUUID(), name, email, password, role: "staff" });
+      syncPersonnelFromUsers();
+      saveState();
+      document.getElementById("signupName").value = "";
+      document.getElementById("signupEmail").value = "";
+      document.getElementById("signupPassword").value = "";
+      openDashboard("staff");
     }
 
     function openDashboard(role) {
       currentRole = role;
       document.getElementById("entry").style.display = "none";
       document.getElementById("dashboard").style.display = "block";
-      document.getElementById("roleText").textContent = role === "staff" ? "Staff mode" : "Viewer mode";
+      document.getElementById("roleText").textContent = role === "admin" ? "Administrator mode" : role === "staff" ? "Staff mode" : "Viewer mode";
       applyTheme(getStoredTheme());
       render();
     }
@@ -430,30 +538,33 @@
     }
 
     function switchTab(tab) {
+      if (tab === "personnel" && currentRole !== "admin") {
+        tab = "overview";
+      }
       document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
       document.querySelectorAll(".panel").forEach(panel => panel.classList.toggle("active", panel.id === tab));
     }
 
     function saveReport() {
-      const office = document.getElementById("reportOffice").value;
+      const target = document.getElementById("reportTargetSelect").value || document.getElementById("newReportTarget").value.trim();
       const name = document.getElementById("reportName").value.trim();
       const deadline = document.getElementById("reportDeadline").value.trim();
       const email = document.getElementById("reportEmail").value.trim();
-      if (!name || !deadline) {
-        alert("Please enter both a report name and deadline.");
+      if (!name || !deadline || !target) {
+        alert("Please enter a report name, deadline, and report target.");
         return;
       }
       if (currentEditReportId) {
         const report = state.reports.find(item => item.id === currentEditReportId);
         if (report) {
-          report.office = office;
+          report.office = target;
           report.name = name;
           report.deadline = deadline;
           report.email = email;
           report.schedule = deadline;
         }
       } else {
-        state.reports.push({ id: crypto.randomUUID(), office, name, deadline, email, schedule: deadline });
+        state.reports.push({ id: crypto.randomUUID(), office: target, name, deadline, email, schedule: deadline });
       }
       saveState();
       currentEditReportId = null;
@@ -466,33 +577,79 @@
       const report = state.reports.find(item => item.id === id);
       if (!report) return;
       currentEditReportId = id;
-      document.getElementById("reportOffice").value = report.office;
+      document.getElementById("reportTargetSelect").value = report.office || "";
       document.getElementById("reportName").value = report.name;
       document.getElementById("reportDeadline").value = report.deadline;
       document.getElementById("reportEmail").value = report.email || "";
     }
 
+    function addReportTarget() {
+      const targetName = document.getElementById("newReportTarget").value.trim();
+      if (!targetName) return;
+      if (!state.targets.includes(targetName)) {
+        state.targets.push(targetName);
+        saveState();
+      }
+      document.getElementById("reportTargetSelect").value = targetName;
+      document.getElementById("newReportTarget").value = "";
+      renderTargetOptions();
+    }
+
     function clearReportForm() {
       currentEditReportId = null;
-      document.getElementById("reportOffice").value = "PMEO";
       document.getElementById("reportName").value = "";
       document.getElementById("reportDeadline").value = "";
       document.getElementById("reportEmail").value = "";
+      document.getElementById("newReportTarget").value = "";
       document.getElementById("editReportSelect").value = "";
+      renderTargetOptions();
     }
 
     function addPersonnel() {
-      const name = document.getElementById("personName").value.trim();
-      const email = document.getElementById("personEmail").value.trim();
-      if (!name || !email) {
-        alert("Please enter both a personnel name and email.");
-        return;
+      alert("Personnel records are now created from signed-up users and logins only.");
+    }
+
+    function loadPersonnelForEdit() {
+      const id = document.getElementById("managePersonnelSelect").value;
+      const person = state.personnel.find(item => item.id === id);
+      if (!person) return;
+      document.getElementById("managePersonName").value = person.name;
+      document.getElementById("managePersonEmail").value = person.email;
+      document.getElementById("managePersonPassword").value = "";
+      document.getElementById("managePersonRole").value = person.role || "staff";
+    }
+
+    function savePersonnelEdit() {
+      const id = document.getElementById("managePersonnelSelect").value;
+      const name = document.getElementById("managePersonName").value.trim();
+      const email = document.getElementById("managePersonEmail").value.trim();
+      const password = document.getElementById("managePersonPassword").value.trim();
+      const role = document.getElementById("managePersonRole").value;
+      const person = state.personnel.find(item => item.id === id);
+      if (!person) return;
+      const originalEmail = person.email;
+      person.name = name;
+      person.email = email;
+      person.role = role;
+      const existingUser = state.users.find(item => item.email.toLowerCase() === originalEmail.toLowerCase() || item.email.toLowerCase() === email.toLowerCase());
+      if (existingUser) {
+        existingUser.name = name;
+        existingUser.email = email;
+        existingUser.role = role;
+        if (password) existingUser.password = password;
+      } else {
+        state.users.push({ id: crypto.randomUUID(), name, email, password: password || "changeme", role });
       }
-      state.personnel.push({ id: crypto.randomUUID(), name, email, assignments: [] });
       saveState();
-      document.getElementById("personName").value = "";
-      document.getElementById("personEmail").value = "";
       render();
+    }
+
+    function clearPersonnelEdit() {
+      document.getElementById("managePersonnelSelect").value = "";
+      document.getElementById("managePersonName").value = "";
+      document.getElementById("managePersonEmail").value = "";
+      document.getElementById("managePersonPassword").value = "";
+      document.getElementById("managePersonRole").value = "staff";
     }
 
     function assignReport() {
@@ -514,10 +671,11 @@
       const reportId = document.getElementById("movReportSelect").value;
       const personId = document.getElementById("movPersonSelect").value;
       const fileName = document.getElementById("movFileName").value.trim();
+      const driveLink = document.getElementById("movDriveLink").value.trim() || `https://drive.google.com/drive/search?q=owner%3Avibrantlibjo%40gmail.com`;
       const report = state.reports.find(item => item.id === reportId);
-      const person = state.personnel.find(item => item.id === personId);
+      const person = state.users.find(item => item.id === personId) || state.personnel.find(item => item.id === personId);
       if (!report || !person) {
-        alert("Select a report and a person.");
+        alert("Select a report and a registered person.");
         return;
       }
       state.movs.unshift({
@@ -527,15 +685,22 @@
         office: report.office,
         submittedBy: person.name,
         fileName: fileName || "No file name",
+        driveLink,
         timestamp: new Date().toLocaleString(),
+        confirmedAt: new Date().toISOString(),
         verified: false
       });
       saveState();
       document.getElementById("movFileName").value = "";
+      document.getElementById("movDriveLink").value = driveLink;
       render();
     }
 
     function toggleVerification(id) {
+      if (currentRole !== "admin") {
+        alert("Only the administrator can verify MOV entries.");
+        return;
+      }
       const mov = state.movs.find(item => item.id === id);
       if (mov) {
         mov.verified = !mov.verified;
@@ -545,9 +710,17 @@
     }
 
     function deleteMov(id) {
+      if (currentRole !== "admin") {
+        alert("Only the administrator can edit MOV entries.");
+        return;
+      }
       state.movs = state.movs.filter(item => item.id !== id);
       saveState();
       render();
+    }
+
+    function openDriveFolder() {
+      window.open("https://drive.google.com/drive/search?q=owner%3Avibrantlibjo%40gmail.com", "_blank", "noopener,noreferrer");
     }
 
     function openDraft(reportId) {
@@ -706,6 +879,31 @@
       checkReminderNotifications();
     }
 
+    function confirmSubmission(reportId) {
+      const report = state.reports.find(item => item.id === reportId);
+      if (!report) return;
+      switchTab("movs");
+      const movReportSelect = document.getElementById("movReportSelect");
+      const movDriveLink = document.getElementById("movDriveLink");
+      if (movReportSelect) movReportSelect.value = reportId;
+      if (movDriveLink) movDriveLink.value = `https://drive.google.com/drive/search?q=owner%3Avibrantlibjo%40gmail.com`;
+      renderMovs();
+      alert(`Submission confirmation opened for ${report.name}.`);
+    }
+
+    function renderTargetOptions() {
+      const reportTargetSelect = document.getElementById("reportTargetSelect");
+      if (reportTargetSelect) {
+        reportTargetSelect.innerHTML = state.targets.map(target => `<option value="${target}">${target}</option>`).join("");
+      }
+      const reportFilterOffice = document.getElementById("reportFilterOffice");
+      if (reportFilterOffice) {
+        const selected = reportFilterOffice.value && reportFilterOffice.value !== "All" ? reportFilterOffice.value : "All";
+        reportFilterOffice.innerHTML = ['<option value="All">All report targets</option>', ...state.targets.map(target => `<option value="${target}">${target}</option>`)].join("");
+        reportFilterOffice.value = selected;
+      }
+    }
+
     function renderReports() {
       const reportList = document.getElementById("reportList");
       const editReportSelect = document.getElementById("editReportSelect");
@@ -728,6 +926,7 @@
             <div class="action-row">
               <button class="btn-primary" onclick="openDraft('${report.id}')">Send via Gmail</button>
               <button class="btn-secondary" onclick="sendReminder('${report.id}')">Reminder</button>
+              <button class="btn-secondary" onclick="confirmSubmission('${report.id}')">Confirm submission</button>
               <button class="btn-secondary" onclick="editReport('${report.id}')">Edit</button>
             </div>
           </div>
@@ -750,12 +949,23 @@
     }
 
     function renderPersonnel() {
+      syncPersonnelFromUsers();
       const assignPersonSelect = document.getElementById("assignPersonSelect");
       const assignReportSelect = document.getElementById("assignReportSelect");
       const personnelList = document.getElementById("personnelList");
+      const adminAccessCard = document.getElementById("adminAccessCard");
+      const managePersonnelSelect = document.getElementById("managePersonnelSelect");
+      const personnelTabBtn = document.getElementById("personnelTabBtn");
+      const personnelPanel = document.getElementById("personnel");
+      if (personnelTabBtn) personnelTabBtn.style.display = currentRole === "admin" ? "inline-flex" : "none";
+      if (personnelPanel) personnelPanel.style.display = currentRole === "admin" ? "block" : "none";
       assignPersonSelect.innerHTML = state.personnel.map(person => `<option value="${person.id}">${person.name}</option>`).join("");
       assignReportSelect.innerHTML = state.reports.map(report => `<option value="${report.id}">${report.office} - ${report.name}</option>`).join("");
-      personnelList.innerHTML = state.personnel.length ? state.personnel.map(person => `<div class="item"><strong>${person.name}</strong><div class="muted">${person.email}</div><div class="muted">Assignments: ${person.assignments.length ? person.assignments.join(", ") : "None yet"}</div></div>`).join("") : '<div class="item"><strong>No personnel added.</strong></div>';
+      managePersonnelSelect.innerHTML = state.personnel.map(person => `<option value="${person.id}">${person.name}</option>`).join("");
+      personnelList.innerHTML = state.personnel.length ? state.personnel.map(person => `<div class="item"><strong>${person.name}</strong><div class="muted">${person.email}</div><div class="muted">Role: ${person.role || "staff"}</div><div class="muted">Assignments: ${person.assignments.length ? person.assignments.join(", ") : "None yet"}</div></div>`).join("") : '<div class="item"><strong>No personnel records yet.</strong></div>';
+      if (adminAccessCard) {
+        adminAccessCard.style.display = currentRole === "admin" ? "block" : "none";
+      }
     }
 
     function renderCalendar() {
@@ -781,13 +991,15 @@
       const movList = document.getElementById("movList");
       const movReportSelect = document.getElementById("movReportSelect");
       const movPersonSelect = document.getElementById("movPersonSelect");
+      const canManageMovs = currentRole === "admin";
       movReportSelect.innerHTML = state.reports.map(report => `<option value="${report.id}">${report.office} - ${report.name}</option>`).join("");
-      movPersonSelect.innerHTML = state.personnel.map(person => `<option value="${person.id}">${person.name}</option>`).join("");
-      movList.innerHTML = state.movs.length ? state.movs.map(mov => `<div class="item"><strong>${mov.reportName}</strong><div class="muted">${mov.office} • ${mov.submittedBy}</div><div class="deadline">${mov.timestamp}</div><div class="muted">File: ${mov.fileName}</div><div class="inline" style="margin-top:8px;"><button class="btn-secondary" onclick="toggleVerification('${mov.id}')">${mov.verified ? "Verified" : "Verify"}</button><button class="btn-danger" onclick="deleteMov('${mov.id}')">Delete</button></div></div>`).join("") : '<div class="item"><strong>No MOV records yet.</strong></div>';
+      movPersonSelect.innerHTML = state.users.map(user => `<option value="${user.id}">${user.name} (${user.email})</option>`).join("");
+      movList.innerHTML = state.movs.length ? state.movs.map(mov => `<div class="item"><strong>${mov.reportName}</strong><div class="muted">${mov.office} • ${mov.submittedBy}</div><div class="deadline">${mov.timestamp}</div><div class="muted">File: ${mov.fileName}</div><div class="muted">Drive: <a href="${mov.driveLink || "#"}" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">${mov.driveLink || "Google Drive"}</a></div>${canManageMovs ? `<div class="inline" style="margin-top:8px;"><button class="btn-secondary" onclick="toggleVerification('${mov.id}')">${mov.verified ? "Verified" : "Verify"}</button><button class="btn-danger" onclick="deleteMov('${mov.id}')">Delete</button></div>` : '<div class="muted" style="margin-top:8px;">Only administrators can verify or edit submission records.</div>'}</div>`).join("") : '<div class="item"><strong>No MOV records yet.</strong></div>';
     }
 
     function render() {
       applyTheme(getStoredTheme());
+      renderTargetOptions();
       renderOverview();
       renderReports();
       renderPersonnel();
@@ -798,16 +1010,10 @@
       });
     }
 
-    function resetDemoData() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = loadState();
-      currentEditReportId = null;
-      render();
-      alert("Demo data restored.");
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
+      syncPersonnelFromUsers();
       applyTheme(getStoredTheme());
+      showAuthMode("login");
       render();
       switchTab("overview");
     });
